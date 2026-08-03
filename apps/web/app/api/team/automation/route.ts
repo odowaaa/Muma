@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@muma/database";
 import { parseTeamAutomationSettings, teamAutomationSettingsSchema } from "@muma/types";
 import { requireCurrentTeam } from "@/lib/current-team";
+import { recordAuditLog } from "@/lib/audit-log";
 
 export async function GET() {
   const { team } = await requireCurrentTeam();
@@ -9,7 +10,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const { team, role } = await requireCurrentTeam();
+  const { team, user, role } = await requireCurrentTeam();
 
   if (role !== "OWNER" && role !== "ADMIN") {
     return NextResponse.json({ error: "Only owners and admins can update automation settings" }, { status: 403 });
@@ -23,6 +24,15 @@ export async function PATCH(request: Request) {
   const updated = await prisma.team.update({
     where: { id: team.id },
     data: { settings: parsed.data },
+  });
+
+  await recordAuditLog({
+    teamId: team.id,
+    userId: user.id,
+    action: "team.automation_settings.update",
+    entity: "Team",
+    entityId: team.id,
+    metadata: { settings: parsed.data },
   });
 
   return NextResponse.json({ settings: parseTeamAutomationSettings(updated.settings) });

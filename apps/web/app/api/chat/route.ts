@@ -4,19 +4,25 @@ import { getEnv } from "@muma/config";
 import { prisma } from "@muma/database";
 import { requireCurrentTeam } from "@/lib/current-team";
 import { CHAT_TOOLS, executeTool } from "@/lib/chat-tools";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const SYSTEM_PROMPT = `You are the AI Chat Assistant embedded in the Muma social media automation dashboard.
-You can call tools to research trends, plan content calendars, write scripts/captions, and inspect
-scheduled posts and analytics. Prefer calling a tool over guessing when the user asks for an action
-(e.g. "generate five YouTube Shorts", "schedule tomorrow's posts", "show analytics"). If a script-writing
-request needs a contentPlanItemId you don't have, call list_content_plan first to find a matching item.
-Image/video/voice generation and direct publishing are not available yet — say so plainly if asked.
-Keep replies concise and concrete.`;
+You can call tools to research trends, plan content calendars, write scripts/captions, generate images/
+voiceovers, schedule posts, and inspect scheduled posts and analytics. Prefer calling a tool over guessing
+when the user asks for an action (e.g. "generate five YouTube Shorts", "create a thumbnail", "schedule
+tomorrow's posts", "show analytics"). If a tool needs an id you don't have (contentPlanItemId,
+contentAssetId, socialAccountId), call list_content_plan / list_social_accounts first to find one.
+Video generation and direct publishing to platforms beyond X are not available yet — say so plainly if
+asked. Keep replies concise and concrete.`;
 
 const MAX_TOOL_ITERATIONS = 4;
 
 export async function POST(request: Request) {
   const { team, user } = await requireCurrentTeam();
+
+  const limited = await enforceRateLimit(`${team.id}:chat`);
+  if (limited) return limited;
+
   const { message } = (await request.json()) as { message?: string };
 
   if (!message || typeof message !== "string") {

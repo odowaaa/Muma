@@ -4,6 +4,7 @@ import { encryptSecret } from "@muma/config";
 import { prisma } from "@muma/database";
 import { PLATFORM_VALUES } from "@muma/types";
 import { requireCurrentTeam } from "@/lib/current-team";
+import { recordAuditLog } from "@/lib/audit-log";
 
 const bodySchema = z.object({
   platform: z.enum(PLATFORM_VALUES),
@@ -37,7 +38,7 @@ export async function GET() {
  * helpers) and only ever decrypted server-side at publish/analytics time.
  */
 export async function POST(request: Request) {
-  const { team, role } = await requireCurrentTeam();
+  const { team, user, role } = await requireCurrentTeam();
 
   if (role !== "OWNER" && role !== "ADMIN") {
     return NextResponse.json({ error: "Only owners and admins can connect accounts" }, { status: 403 });
@@ -61,6 +62,16 @@ export async function POST(request: Request) {
       accessTokenEncrypted: encryptSecret(accessToken),
     },
     select: { id: true, platform: true, handle: true, isActive: true, connectedAt: true },
+  });
+
+  // Never log the access token itself — only which account was connected.
+  await recordAuditLog({
+    teamId: team.id,
+    userId: user.id,
+    action: "social_account.connect",
+    entity: "SocialAccount",
+    entityId: account.id,
+    metadata: { platform, handle },
   });
 
   return NextResponse.json({ account });

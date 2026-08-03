@@ -4,6 +4,7 @@ import { prisma } from "@muma/database";
 import { ContentPlanningAgent } from "@muma/agents";
 import { PLATFORM_VALUES } from "@muma/types";
 import { requireCurrentTeam } from "@/lib/current-team";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const bodySchema = z.object({
   startDate: z.string(),
@@ -15,6 +16,10 @@ const bodySchema = z.object({
 
 export async function POST(request: Request) {
   const { team, user } = await requireCurrentTeam();
+
+  const limited = await enforceRateLimit(`${team.id}:agents:content-plan`);
+  if (limited) return limited;
+
   const parsed = bodySchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
