@@ -1,7 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { prisma } from "@muma/database";
-import { ContentPlanningAgent, ResearchAgent, ScriptWriterAgent } from "@muma/agents";
-import type { Platform } from "@muma/types";
+import {
+  ContentPlanningAgent,
+  ImageAgent,
+  ResearchAgent,
+  SchedulingAgent,
+  ScriptWriterAgent,
+  VoiceAgent,
+} from "@muma/agents";
+import type { MediaPurpose, Platform } from "@muma/types";
 
 export const CHAT_TOOLS: Anthropic.Tool[] = [
   {
@@ -65,6 +72,56 @@ export const CHAT_TOOLS: Anthropic.Tool[] = [
   {
     name: "show_analytics_summary",
     description: "Summarizes recent analytics (views, likes, comments, shares, engagement rate). Use when the user asks to show analytics or performance.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "trigger_image_agent",
+    description:
+      "Generates an image (thumbnail, feed post, carousel slide, infographic, quote card, or illustration) for a content asset. Use when the user asks to create a thumbnail or image.",
+    input_schema: {
+      type: "object",
+      properties: {
+        contentAssetId: { type: "string", description: "Content asset to derive the image from, if any" },
+        purpose: {
+          type: "string",
+          description:
+            "One of THUMBNAIL, FEED_POST, CAROUSEL_SLIDE, INFOGRAPHIC, QUOTE_CARD, ILLUSTRATION",
+        },
+        prompt: { type: "string", description: "Visual description, if not deriving from a content asset" },
+        platform: { type: "string" },
+      },
+      required: ["purpose"],
+    },
+  },
+  {
+    name: "trigger_voice_agent",
+    description: "Generates a voiceover audio file from text or a content asset's script. Use when the user asks for a voiceover or narration.",
+    input_schema: {
+      type: "object",
+      properties: {
+        contentAssetId: { type: "string" },
+        text: { type: "string" },
+        voiceId: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "trigger_scheduling_agent",
+    description:
+      "Schedules a content asset to publish on a connected social account at the next best posting time. Use when the user asks to schedule or queue a post. Call list_content_plan and list_social_accounts first if you don't have the IDs.",
+    input_schema: {
+      type: "object",
+      properties: {
+        contentAssetId: { type: "string" },
+        socialAccountId: { type: "string" },
+        preferredDate: { type: "string", description: "ISO date, e.g. 2026-07-02" },
+      },
+      required: ["contentAssetId", "socialAccountId"],
+    },
+  },
+  {
+    name: "list_social_accounts",
+    description: "Lists connected social accounts. Use to find a socialAccountId before scheduling a post.",
     input_schema: { type: "object", properties: {} },
   },
 ];
@@ -146,6 +203,50 @@ export async function executeTool(
         { views: 0, likes: 0, comments: 0, shares: 0, engagementRate: 0 },
       );
       return { ...totals, avgEngagementRate: totals.engagementRate / snapshots.length, sampleSize: snapshots.length };
+    }
+
+    case "trigger_image_agent": {
+      return new ImageAgent().run(
+        {
+          teamId,
+          contentAssetId: typeof toolInput.contentAssetId === "string" ? toolInput.contentAssetId : undefined,
+          purpose: String(toolInput.purpose) as MediaPurpose,
+          prompt: typeof toolInput.prompt === "string" ? toolInput.prompt : undefined,
+          platform: typeof toolInput.platform === "string" ? (toolInput.platform as Platform) : undefined,
+        },
+        { teamId, userId },
+      );
+    }
+
+    case "trigger_voice_agent": {
+      return new VoiceAgent().run(
+        {
+          teamId,
+          contentAssetId: typeof toolInput.contentAssetId === "string" ? toolInput.contentAssetId : undefined,
+          text: typeof toolInput.text === "string" ? toolInput.text : undefined,
+          voiceId: typeof toolInput.voiceId === "string" ? toolInput.voiceId : undefined,
+        },
+        { teamId, userId },
+      );
+    }
+
+    case "trigger_scheduling_agent": {
+      return new SchedulingAgent().run(
+        {
+          teamId,
+          contentAssetId: String(toolInput.contentAssetId),
+          socialAccountId: String(toolInput.socialAccountId),
+          preferredDate: typeof toolInput.preferredDate === "string" ? toolInput.preferredDate : undefined,
+        },
+        { teamId, userId },
+      );
+    }
+
+    case "list_social_accounts": {
+      return prisma.socialAccount.findMany({
+        where: { teamId },
+        select: { id: true, platform: true, handle: true, isActive: true },
+      });
     }
 
     default:
