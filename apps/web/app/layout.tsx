@@ -8,6 +8,12 @@ export const metadata: Metadata = {
   description: "An autonomous AI employee that researches, creates, schedules, publishes, and analyzes content.",
 };
 
+// Every route needs a live Clerk session and/or DB access — nothing here
+// is safe to statically prerender (and ClerkProvider's context isn't
+// available during Next's static-export pass for framework fallback
+// pages like /404, /500, /_not-found without this).
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider>

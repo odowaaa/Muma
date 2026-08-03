@@ -2,6 +2,10 @@ import { requireCurrentTeam } from "@/lib/current-team";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { Topbar } from "@/components/dashboard/topbar";
 
+// Every page here reads the signed-in user's team data on every request —
+// none of it can be statically prerendered at build time.
+export const dynamic = "force-dynamic";
+
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   await requireCurrentTeam();
 
