@@ -1,0 +1,24 @@
+{
+  "name": "@muma/worker",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@muma/agents": "workspace:*",
+    "@muma/config": "workspace:*",
+    "@muma/database": "workspace:*",
+    "@muma/integrations": "workspace:*",
+    "@muma/types": "workspace:*",
+    "bullmq": "^5.13.2"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.1",
+    "typescript": "^5.6.3"
+  }
+}
