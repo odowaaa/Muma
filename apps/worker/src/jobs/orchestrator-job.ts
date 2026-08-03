@@ -1,5 +1,5 @@
 import type { Job } from "bullmq";
-import { prisma, type Team } from "@muma/database";
+import { prisma, Prisma, type Team } from "@muma/database";
 import { createLogger } from "@muma/config";
 import { parseTeamAutomationSettings, type TeamAutomationSettings } from "@muma/types";
 import { getQueue, QUEUE_NAMES } from "../queues";
@@ -16,7 +16,7 @@ function toIsoDate(date: Date): string {
 }
 
 async function getAutomationOptedInTeams(): Promise<OptedInTeam[]> {
-  const teams = await prisma.team.findMany({ where: { settings: { not: null } } });
+  const teams = await prisma.team.findMany({ where: { settings: { not: Prisma.DbNull } } });
   const result: OptedInTeam[] = [];
   for (const team of teams) {
     const settings = parseTeamAutomationSettings(team.settings);
