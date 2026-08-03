@@ -1,0 +1,497 @@
+// Muma — Prisma schema
+// Single source of truth for the platform's data model.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Enums
+// ────────────────────────────────────────────────────────────────────────
+
+enum TeamRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum Platform {
+  YOUTUBE
+  YOUTUBE_SHORTS
+  TIKTOK
+  INSTAGRAM
+  FACEBOOK
+  THREADS
+  X
+  LINKEDIN
+  PINTEREST
+  TELEGRAM
+  WHATSAPP
+  DISCORD
+}
+
+enum ContentCategory {
+  EDUCATIONAL
+  MOTIVATIONAL
+  HISTORY
+  AI
+  ENGLISH_LESSONS
+  TECHNOLOGY
+  BUSINESS
+  INSPIRATIONAL
+  STORYTELLING
+}
+
+enum ContentStatus {
+  IDEA
+  DRAFT
+  IN_REVIEW
+  QUEUED
+  SCHEDULED
+  PUBLISHED
+  FAILED
+  ARCHIVED
+}
+
+enum AssetType {
+  SCRIPT
+  SHORT_SCRIPT
+  CAPTION
+  TITLE
+  DESCRIPTION
+  ARTICLE
+  THREAD
+  POST_COPY
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+}
+
+enum MediaPurpose {
+  THUMBNAIL
+  FEED_POST
+  CAROUSEL_SLIDE
+  INFOGRAPHIC
+  QUOTE_CARD
+  ILLUSTRATION
+  SHORT_VIDEO
+  LONG_VIDEO
+  VOICEOVER
+  BACKGROUND_MUSIC
+}
+
+enum AgentType {
+  RESEARCH
+  CONTENT_PLANNING
+  SCRIPT_WRITER
+  IMAGE
+  VIDEO
+  VOICE
+  SCHEDULING
+  PUBLISHING
+  ANALYTICS
+  LEARNING
+  NOTIFICATION
+  CHAT_ASSISTANT
+}
+
+enum AgentRunStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum ResearchType {
+  TRENDING_TOPIC
+  VIRAL_NEWS
+  COMPETITOR_ANALYSIS
+  REDDIT_DISCUSSION
+  VIRAL_HASHTAG
+  VIRAL_KEYWORD
+}
+
+enum NotificationChannel {
+  EMAIL
+  TELEGRAM
+  DISCORD
+  IN_APP
+}
+
+enum IntegrationProvider {
+  OPENAI
+  ANTHROPIC
+  GEMINI
+  ELEVENLABS
+  CARTESIA
+  HIGGSFIELD
+  RUNWAY
+  KLING
+  PIKA
+  VEO
+  STABILITY
+  FLUX
+  YOUTUBE
+  META
+  TIKTOK
+  X
+  LINKEDIN
+  PINTEREST
+  TELEGRAM
+  DISCORD
+  WHATSAPP
+  GOOGLE_DRIVE
+  DROPBOX
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Identity & access
+// ────────────────────────────────────────────────────────────────────────
+
+model User {
+  id            String   @id @default(cuid())
+  clerkId       String   @unique
+  email         String   @unique
+  name          String?
+  avatarUrl     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  memberships     TeamMember[]
+  agentRuns       AgentRun[]
+  auditLogs       AuditLog[]
+  chatMessages    ChatMessage[]
+  notifications   Notification[]
+
+  @@index([email])
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  /// Automation preferences read by the worker's daily orchestrators:
+  /// { focusTopics: string[], platforms: Platform[], postsPerPlatformPerDay?: number }
+  /// A team with no settings is treated as not yet opted into automation.
+  settings  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members            TeamMember[]
+  socialAccounts     SocialAccount[]
+  integrations       Integration[]
+  researchFindings   ResearchFinding[]
+  contentPlanItems   ContentPlanItem[]
+  contentAssets      ContentAsset[]
+  mediaAssets        MediaAsset[]
+  scheduledPosts     ScheduledPost[]
+  agentRuns          AgentRun[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  chatMessages       ChatMessage[]
+  performanceInsights PerformanceInsight[]
+}
+
+model TeamMember {
+  id       String   @id @default(cuid())
+  teamId   String
+  userId   String
+  role     TeamRole @default(EDITOR)
+  joinedAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@index([userId])
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Connected accounts & integrations
+// ────────────────────────────────────────────────────────────────────────
+
+model SocialAccount {
+  id                 String   @id @default(cuid())
+  teamId             String
+  platform           Platform
+  handle             String
+  displayName        String?
+  externalAccountId  String
+  accessTokenEncrypted  String?
+  refreshTokenEncrypted String?
+  tokenExpiresAt     DateTime?
+  metadata           Json?
+  isActive           Boolean  @default(true)
+  connectedAt        DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  team           Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  scheduledPosts ScheduledPost[]
+  analytics      AnalyticsSnapshot[]
+
+  @@unique([teamId, platform, externalAccountId])
+  @@index([teamId, platform])
+}
+
+model Integration {
+  id             String              @id @default(cuid())
+  teamId         String
+  provider       IntegrationProvider
+  apiKeyEncrypted String
+  config         Json?
+  isActive       Boolean             @default(true)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, provider])
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Research
+// ────────────────────────────────────────────────────────────────────────
+
+model ResearchFinding {
+  id          String       @id @default(cuid())
+  teamId      String
+  type        ResearchType
+  topic       String
+  summary     String
+  sourceUrl   String?
+  platform    Platform?
+  category    ContentCategory?
+  score       Float        @default(0)
+  rawData     Json?
+  discoveredAt DateTime    @default(now())
+
+  team             Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  contentPlanItems ContentPlanItem[]
+
+  @@index([teamId, type, discoveredAt])
+  @@index([teamId, category])
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Content planning, writing, media
+// ────────────────────────────────────────────────────────────────────────
+
+model ContentPlanItem {
+  id                String          @id @default(cuid())
+  teamId            String
+  researchFindingId String?
+  title             String
+  category          ContentCategory
+  platform          Platform
+  status            ContentStatus   @default(IDEA)
+  plannedDate       DateTime
+  notes             String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  team            Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  researchFinding ResearchFinding? @relation(fields: [researchFindingId], references: [id])
+  contentAssets   ContentAsset[]
+  scheduledPosts  ScheduledPost[]
+
+  @@index([teamId, plannedDate])
+  @@index([teamId, status])
+}
+
+model ContentAsset {
+  id                String       @id @default(cuid())
+  teamId            String
+  contentPlanItemId String
+  type              AssetType
+  platform          Platform
+  title             String?
+  body              String
+  hashtags          String[]     @default([])
+  version           Int          @default(1)
+  generatedByAgentRunId String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  team            Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  contentPlanItem ContentPlanItem @relation(fields: [contentPlanItemId], references: [id], onDelete: Cascade)
+  mediaAssets     MediaAsset[]
+  scheduledPosts  ScheduledPost[]
+
+  @@index([teamId, contentPlanItemId])
+}
+
+model MediaAsset {
+  id             String       @id @default(cuid())
+  teamId         String
+  contentAssetId String?
+  type           MediaType
+  purpose        MediaPurpose
+  url            String
+  storageKey     String
+  width          Int?
+  height         Int?
+  durationSeconds Float?
+  metadata       Json?
+  createdAt      DateTime     @default(now())
+
+  team         Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  contentAsset ContentAsset? @relation(fields: [contentAssetId], references: [id], onDelete: SetNull)
+
+  @@index([teamId, type])
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Scheduling & publishing
+// ────────────────────────────────────────────────────────────────────────
+
+model ScheduledPost {
+  id                String        @id @default(cuid())
+  teamId            String
+  contentPlanItemId String?
+  contentAssetId    String?
+  socialAccountId   String
+  platform          Platform
+  status            ContentStatus @default(SCHEDULED)
+  scheduledFor      DateTime
+  publishedAt       DateTime?
+  externalPostId    String?
+  externalUrl       String?
+  failureReason     String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  team            Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  contentPlanItem ContentPlanItem? @relation(fields: [contentPlanItemId], references: [id])
+  contentAsset    ContentAsset?    @relation(fields: [contentAssetId], references: [id])
+  socialAccount   SocialAccount    @relation(fields: [socialAccountId], references: [id])
+  analytics       AnalyticsSnapshot[]
+
+  @@index([teamId, status, scheduledFor])
+  @@index([socialAccountId])
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Analytics & learning
+// ────────────────────────────────────────────────────────────────────────
+
+model AnalyticsSnapshot {
+  id              String   @id @default(cuid())
+  teamId          String
+  scheduledPostId String
+  socialAccountId String
+  capturedAt      DateTime @default(now())
+  views           Int      @default(0)
+  likes           Int      @default(0)
+  comments        Int      @default(0)
+  shares          Int      @default(0)
+  watchTimeSeconds Float   @default(0)
+  followersDelta  Int      @default(0)
+  clickThroughRate Float   @default(0)
+  engagementRate  Float    @default(0)
+  raw             Json?
+
+  scheduledPost ScheduledPost @relation(fields: [scheduledPostId], references: [id], onDelete: Cascade)
+  socialAccount SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, capturedAt])
+  @@index([scheduledPostId])
+}
+
+model PerformanceInsight {
+  id          String   @id @default(cuid())
+  teamId      String
+  category    String   // e.g. "best_topic", "best_posting_time", "best_hashtag", "best_thumbnail_style", "best_title_pattern"
+  platform    Platform?
+  insight     String
+  confidence  Float    @default(0)
+  supportingData Json?
+  generatedAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, category, generatedAt])
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// Agent runs, chat, notifications, audit
+// ────────────────────────────────────────────────────────────────────────
+
+model AgentRun {
+  id          String         @id @default(cuid())
+  teamId      String
+  userId      String?
+  agentType   AgentType
+  status      AgentRunStatus @default(PENDING)
+  input       Json?
+  output      Json?
+  errorMessage String?
+  startedAt   DateTime       @default(now())
+  finishedAt  DateTime?
+  durationMs  Int?
+
+  team Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([teamId, agentType, startedAt])
+  @@index([status])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  teamId    String
+  userId    String
+  role      String   // "user" | "assistant" | "system"
+  content   String
+  toolCalls Json?
+  createdAt DateTime @default(now())
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([teamId, createdAt])
+}
+
+model Notification {
+  id        String              @id @default(cuid())
+  teamId    String
+  userId    String?
+  channel   NotificationChannel
+  subject   String
+  body      String
+  metadata  Json?
+  sentAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  team Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([teamId, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  teamId    String
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  team Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([teamId, createdAt])
+  @@index([entity, entityId])
+}
