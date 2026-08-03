@@ -1,11 +1,16 @@
 import type { Platform } from "@muma/types";
 import { PlatformNotImplementedError, type SocialPlatformClient } from "./types";
 import { XPlatformClient } from "./x";
+import { DiscordPlatformClient } from "./discord";
 
 export * from "./types";
 export { XPlatformClient } from "./x";
+export { DiscordPlatformClient } from "./discord";
 
-const registry = new Map<Platform, SocialPlatformClient>([["X", new XPlatformClient()]]);
+const registry = new Map<Platform, SocialPlatformClient>([
+  ["X", new XPlatformClient()],
+  ["DISCORD", new DiscordPlatformClient()],
+]);
 
 /**
  * Looks up the platform client for a given platform. Platforms without a

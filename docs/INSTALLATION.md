@@ -81,11 +81,11 @@ Sign up through the Clerk-hosted flow at `/sign-up`; a personal workspace
 ## 6. Connect a social account
 
 Muma has no public OAuth callback URL in a local/dev setup, so accounts
-are connected by pasting an already-obtained OAuth access token: go to
-**Integrations → Connect an account**. Only X (Twitter) has a working
-publish/analytics client today; other platforms will accept the
-connection but publishing will fail with a clear "not implemented yet"
-error until their client is added.
+are connected by pasting an already-obtained OAuth access token (or bot
+token, for Discord): go to **Integrations → Connect an account**. Only
+X (Twitter) and Discord have a working publish/analytics client today;
+other platforms will accept the connection but publishing will fail
+with a clear "not implemented yet" error until their client is added.
 
 ## 7. Opt a team into daily automation
 

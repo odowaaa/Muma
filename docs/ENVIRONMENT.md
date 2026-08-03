@@ -59,14 +59,17 @@ flow, which isn't built yet (no public callback URL in this environment):
 `PINTEREST_APP_ID`/`PINTEREST_APP_SECRET`, `TELEGRAM_BOT_TOKEN`,
 `DISCORD_BOT_TOKEN`, `WHATSAPP_ACCESS_TOKEN`.
 
-Only the X (Twitter) client (`packages/integrations/src/platforms/x.ts`)
-is implemented so far — it uses the per-account access token pasted via
-Integrations, not `X_API_KEY`/`X_API_SECRET` (those would only be needed
-for a future OAuth 1.0a media-upload or full connect flow).
+Only the X (Twitter) and Discord clients
+(`packages/integrations/src/platforms/{x,discord}.ts`) are implemented so
+far — both use the per-account credentials pasted via Integrations (an
+access token for X, a bot token + channel ID for Discord), not the
+app-level `X_API_KEY`/`X_API_SECRET`/`DISCORD_BOT_TOKEN` variables above
+(those would only be needed for a future OAuth 1.0a media-upload flow or
+a bot-installation/connect flow).
 
-`TELEGRAM_BOT_TOKEN` and `DISCORD_BOT_TOKEN` above are for the (not yet
-built) Telegram/Discord *publishing* clients — separate from the
-Notification Agent's channels below, which reuse `NOTIFICATION_*`
+`TELEGRAM_BOT_TOKEN` above is for the (not yet built) Telegram
+*publishing* client — separate from the Notification Agent's channels
+below, which reuse `NOTIFICATION_*`
 variables instead.
 
 ## Storage

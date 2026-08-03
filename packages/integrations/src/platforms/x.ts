@@ -4,6 +4,7 @@ import type {
   PublishPostResult,
   SocialPlatformClient,
 } from "./types";
+import { requireCredential } from "./util";
 
 const API_BASE = "https://api.twitter.com/2";
 
@@ -41,7 +42,7 @@ export class XPlatformClient implements SocialPlatformClient {
     accountCredentials: Record<string, string>,
     input: PublishPostInput,
   ): Promise<PublishPostResult> {
-    const accessToken = requireCredential(accountCredentials, "accessToken");
+    const accessToken = requireCredential(accountCredentials, "accessToken", "X");
 
     const data = await xFetch<{ data: { id: string; text: string } }>(accessToken, "/tweets", {
       method: "POST",
@@ -58,7 +59,7 @@ export class XPlatformClient implements SocialPlatformClient {
     accountCredentials: Record<string, string>,
     externalPostId: string,
   ): Promise<PlatformMetrics> {
-    const accessToken = requireCredential(accountCredentials, "accessToken");
+    const accessToken = requireCredential(accountCredentials, "accessToken", "X");
 
     const data = await xFetch<{
       data: {
@@ -93,7 +94,7 @@ export class XPlatformClient implements SocialPlatformClient {
     commentId: string,
     replyText: string,
   ): Promise<void> {
-    const accessToken = requireCredential(accountCredentials, "accessToken");
+    const accessToken = requireCredential(accountCredentials, "accessToken", "X");
 
     await xFetch(accessToken, "/tweets", {
       method: "POST",
@@ -103,12 +104,4 @@ export class XPlatformClient implements SocialPlatformClient {
       }),
     });
   }
-}
-
-function requireCredential(credentials: Record<string, string>, key: string): string {
-  const value = credentials[key];
-  if (!value) {
-    throw new Error(`Missing required X credential: ${key}`);
-  }
-  return value;
 }

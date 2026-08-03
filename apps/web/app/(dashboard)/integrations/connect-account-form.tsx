@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
-/** Only X has a working SocialPlatformClient today — see packages/integrations/src/platforms. */
-const IMPLEMENTED_PLATFORMS: Platform[] = ["X"];
+/** Platforms with a working SocialPlatformClient today — see packages/integrations/src/platforms. */
+const IMPLEMENTED_PLATFORMS: Platform[] = ["X", "DISCORD"];
 
 export function ConnectAccountForm({ canEdit }: { canEdit: boolean }) {
   const router = useRouter();
@@ -47,10 +47,11 @@ export function ConnectAccountForm({ canEdit }: { canEdit: boolean }) {
       <CardHeader>
         <CardTitle>Connect an account</CardTitle>
         <CardDescription>
-          Paste an OAuth access token you&apos;ve already obtained for the account — there&apos;s no public OAuth
-          callback URL in this environment to run a full connect flow yet. Only {IMPLEMENTED_PLATFORMS.join(", ")}{" "}
-          has a working publish/analytics client so far; other platforms will accept a connection but publishing
-          will fail until their client is implemented.
+          Paste an OAuth access token (or bot token, for Discord) you&apos;ve already obtained for the account —
+          there&apos;s no public OAuth callback URL in this environment to run a full connect flow yet. For
+          Discord, use the bot token as the access token and the channel ID as the account ID. Only{" "}
+          {IMPLEMENTED_PLATFORMS.join(" and ")} have a working publish/analytics client so far; other platforms
+          will accept a connection but publishing will fail until their client is implemented.
         </CardDescription>
       </CardHeader>
       <CardContent>

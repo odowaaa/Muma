@@ -21,7 +21,10 @@ export class PublishingAgent extends BaseAgent<PublishingAgentInput, PublishingA
     }
 
     const client = getPlatformClient(scheduledPost.platform);
-    const credentials = { accessToken: decryptSecret(scheduledPost.socialAccount.accessTokenEncrypted) };
+    const credentials = {
+      accessToken: decryptSecret(scheduledPost.socialAccount.accessTokenEncrypted),
+      externalAccountId: scheduledPost.socialAccount.externalAccountId,
+    };
 
     const asset = scheduledPost.contentAsset;
     const text = asset.hashtags.length

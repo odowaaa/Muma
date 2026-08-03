@@ -35,7 +35,10 @@ export class AnalyticsAgent extends BaseAgent<AnalyticsAgentInput, AnalyticsAgen
 
       try {
         const client = getPlatformClient(post.platform);
-        const credentials = { accessToken: decryptSecret(post.socialAccount.accessTokenEncrypted) };
+        const credentials = {
+          accessToken: decryptSecret(post.socialAccount.accessTokenEncrypted),
+          externalAccountId: post.socialAccount.externalAccountId,
+        };
         const metrics = await client.fetchMetrics(credentials, post.externalPostId);
 
         await prisma.analyticsSnapshot.create({
