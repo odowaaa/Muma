@@ -59,18 +59,26 @@ flow, which isn't built yet (no public callback URL in this environment):
 `PINTEREST_APP_ID`/`PINTEREST_APP_SECRET`, `TELEGRAM_BOT_TOKEN`,
 `DISCORD_BOT_TOKEN`, `WHATSAPP_ACCESS_TOKEN`.
 
-Only the X (Twitter) and Discord clients
-(`packages/integrations/src/platforms/{x,discord}.ts`) are implemented so
-far — both use the per-account credentials pasted via Integrations (an
-access token for X, a bot token + channel ID for Discord), not the
-app-level `X_API_KEY`/`X_API_SECRET`/`DISCORD_BOT_TOKEN` variables above
-(those would only be needed for a future OAuth 1.0a media-upload flow or
-a bot-installation/connect flow).
+Only the X (Twitter), Discord, and Telegram clients
+(`packages/integrations/src/platforms/{x,discord,telegram}.ts`) are
+implemented so far — all three use the per-account credentials pasted
+via Integrations (an access token for X, a bot token + channel/chat ID
+for Discord/Telegram), not the app-level
+`X_API_KEY`/`X_API_SECRET`/`DISCORD_BOT_TOKEN`/`TELEGRAM_BOT_TOKEN`
+variables above (those would only be needed for a future OAuth 1.0a
+media-upload flow or a bot-installation/connect flow). Telegram's Bot
+API doesn't expose view/reaction counts for channel posts, so its
+`fetchMetrics` honestly reports 0s rather than fabricating engagement
+data.
 
-`TELEGRAM_BOT_TOKEN` above is for the (not yet built) Telegram
-*publishing* client — separate from the Notification Agent's channels
-below, which reuse `NOTIFICATION_*`
-variables instead.
+`TELEGRAM_BOT_TOKEN` above is also read directly by the Notification
+Agent's daily report (paired with `NOTIFICATION_TELEGRAM_CHAT_ID`) — a
+separate concern from the per-account Telegram *publishing* credential,
+which is pasted via Integrations and stored encrypted on
+`SocialAccount`, not read from this env var. The Notification Agent's
+Discord channel uses `NOTIFICATION_DISCORD_WEBHOOK_URL` (a webhook)
+instead of `DISCORD_BOT_TOKEN`, which is currently unused by any
+implemented code — reserved for a future bot-installation/connect flow.
 
 ## Storage
 

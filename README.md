@@ -44,7 +44,7 @@ locally, [docs/API.md](docs/API.md) for the HTTP API, and
 - **Integrations** (`packages/integrations`): provider-agnostic LLM
   interface (Claude/OpenAI/Gemini), image (OpenAI) and voice (ElevenLabs)
   providers, local/S3 storage, and a `SocialPlatformClient` contract with
-  real X (Twitter) and Discord implementations.
+  real X (Twitter), Discord, and Telegram implementations.
 - **Dashboard** (`apps/web`): Next.js App Router app with Clerk auth, dark
   mode, and pages for Home, Calendar, Scheduler, AI Chat, Projects,
   Analytics, Automation, Team, Integrations, and Settings — all reading
@@ -70,7 +70,7 @@ locally, [docs/API.md](docs/API.md) for the HTTP API, and
 ## What's next
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — the main remaining gaps
-are: publishing clients for platforms beyond X/Discord (YouTube, TikTok, Instagram,
+are: publishing clients for platforms beyond X/Discord/Telegram (YouTube, TikTok, Instagram,
 etc.), a real OAuth connect flow (needs a public callback URL), video
 generation, and weekly/monthly report jobs (SEO/competitor/growth — these
 need dedicated agents that don't exist yet).
