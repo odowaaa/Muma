@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { prisma } from "@muma/database";
 
@@ -8,8 +9,16 @@ import { prisma } from "@muma/database";
  * TeamMember/TeamRole model), but every user gets a personal team
  * automatically so the product is usable without an explicit "create team"
  * onboarding step.
+ *
+ * Wrapped in React's cache() for request-level memoization: the dashboard
+ * layout and every page under it each call requireCurrentTeam()
+ * independently, and without this they'd race to upsert the same user row
+ * concurrently on a brand-new sign-in (verified directly: two concurrent
+ * `prisma.user.upsert()` calls for the same clerkId, one failing with
+ * "Unique constraint failed on the fields: (clerkId)"). cache() ensures
+ * they all share a single in-flight call per request.
  */
-export async function requireCurrentTeam() {
+export const requireCurrentTeam = cache(async () => {
   const { userId: clerkId } = auth();
   if (!clerkId) {
     throw new Error("Not authenticated");
@@ -45,4 +54,4 @@ export async function requireCurrentTeam() {
   });
 
   return { user, team, role: "OWNER" as const };
-}
+});
