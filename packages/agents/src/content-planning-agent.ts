@@ -13,6 +13,7 @@ import { parseJsonResponse } from "./utils/parse-json-response";
 function buildPrompt(
   input: ContentPlanningAgentInput,
   researchContext: { topic: string; summary: string; category: string | null; findingId: string }[],
+  learnings: string[],
 ) {
   const postsPerPlatformPerDay = input.postsPerPlatformPerDay ?? 1;
 
@@ -23,6 +24,9 @@ Target roughly ${postsPerPlatformPerDay} post(s) per platform per day.
 
 Recent research findings to draw inspiration from (reference by findingId when relevant):
 ${researchContext.length ? researchContext.map((r) => `- [${r.findingId}] (${r.category ?? "uncategorized"}) ${r.topic}: ${r.summary}`).join("\n") : "(none available — use general evergreen ideas for the categories below)"}
+
+What has actually performed well so far (from the Learning Agent — weight these when choosing categories, platforms, and timing):
+${learnings.length ? learnings.map((l) => `- ${l}`).join("\n") : "(no performance data yet — this is an early calendar, so use balanced general-purpose choices)"}
 
 Content categories to draw from: ${CONTENT_CATEGORY_VALUES.join(", ")}.
 
@@ -67,6 +71,14 @@ export class ContentPlanningAgent extends BaseAgent<ContentPlanningAgentInput, C
       category: f.category,
     }));
 
+    const insights = await prisma.performanceInsight.findMany({
+      where: { teamId: input.teamId, confidence: { gte: 0.2 } },
+      orderBy: [{ category: "asc" }, { platform: "asc" }, { generatedAt: "desc" }],
+      distinct: ["category", "platform"],
+      take: 10,
+    });
+    const learnings = insights.map((i) => i.insight);
+
     const llm = getLLMProvider("anthropic");
     const raw = await llm.complete({
       messages: [
@@ -74,7 +86,7 @@ export class ContentPlanningAgent extends BaseAgent<ContentPlanningAgentInput, C
           role: "system",
           content: "You are a strategic social media content planner. Output strict JSON only.",
         },
-        { role: "user", content: buildPrompt(input, researchContext) },
+        { role: "user", content: buildPrompt(input, researchContext, learnings) },
       ],
       maxTokens: 4096,
     });
