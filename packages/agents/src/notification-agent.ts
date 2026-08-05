@@ -5,19 +5,25 @@ import type { NotificationAgentInput, NotificationAgentOutput } from "@muma/type
 import { BaseAgent, type AgentRunContext } from "./base-agent";
 
 const logger = createLogger("notification-agent");
-const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-async function buildSummary(teamId: string): Promise<string> {
-  const since = new Date(Date.now() - TWENTY_FOUR_HOURS_MS);
+const PERIOD_WINDOW_MS: Record<NonNullable<NotificationAgentInput["period"]>, number> = {
+  daily: DAY_MS,
+  weekly: 7 * DAY_MS,
+  monthly: 30 * DAY_MS,
+};
 
-  const [postsPublished, snapshots, failedRuns, insights] = await Promise.all([
-    prisma.scheduledPost.count({ where: { teamId, status: "PUBLISHED", publishedAt: { gte: since } } }),
-    prisma.analyticsSnapshot.findMany({ where: { teamId, capturedAt: { gte: since } } }),
-    prisma.agentRun.count({ where: { teamId, status: "FAILED", startedAt: { gte: since } } }),
-    prisma.performanceInsight.findMany({ where: { teamId }, orderBy: { generatedAt: "desc" }, take: 3 }),
-  ]);
+const PERIOD_LABEL: Record<NonNullable<NotificationAgentInput["period"]>, string> = {
+  daily: "daily",
+  weekly: "weekly",
+  monthly: "monthly",
+};
 
-  const totals = snapshots.reduce(
+async function sumAnalytics(teamId: string, since: Date, until: Date) {
+  const snapshots = await prisma.analyticsSnapshot.findMany({
+    where: { teamId, capturedAt: { gte: since, lt: until } },
+  });
+  return snapshots.reduce(
     (acc, s) => {
       acc.views += s.views;
       acc.likes += s.likes;
@@ -27,17 +33,53 @@ async function buildSummary(teamId: string): Promise<string> {
     },
     { views: 0, likes: 0, comments: 0, shares: 0 },
   );
+}
+
+function formatGrowth(current: number, previous: number): string {
+  if (previous === 0) return current > 0 ? "new" : "flat";
+  const pct = ((current - previous) / previous) * 100;
+  return `${pct >= 0 ? "+" : ""}${pct.toFixed(0)}%`;
+}
+
+async function buildSummary(teamId: string, period: NonNullable<NotificationAgentInput["period"]>): Promise<string> {
+  const windowMs = PERIOD_WINDOW_MS[period];
+  const now = new Date();
+  const since = new Date(now.getTime() - windowMs);
+
+  const [postsPublished, totals, failedRuns, insights] = await Promise.all([
+    prisma.scheduledPost.count({ where: { teamId, status: "PUBLISHED", publishedAt: { gte: since } } }),
+    sumAnalytics(teamId, since, now),
+    prisma.agentRun.count({ where: { teamId, status: "FAILED", startedAt: { gte: since } } }),
+    prisma.performanceInsight.findMany({ where: { teamId }, orderBy: { generatedAt: "desc" }, take: 5 }),
+  ]);
 
   const lines = [
-    `Muma daily report — ${new Date().toISOString().slice(0, 10)}`,
+    `Muma ${PERIOD_LABEL[period]} report — ${now.toISOString().slice(0, 10)}`,
     "",
-    `Posts published (last 24h): ${postsPublished}`,
+    `Posts published: ${postsPublished}`,
     `Views: ${totals.views} | Likes: ${totals.likes} | Comments: ${totals.comments} | Shares: ${totals.shares}`,
-    `Errors (last 24h): ${failedRuns}`,
+    `Errors: ${failedRuns}`,
   ];
 
+  // Growth comparison against the prior equivalent window — the closest thing
+  // to a "growth report" we can produce from data we actually collect (no
+  // third-party SEO/rank-tracking or competitor-metrics source is wired up,
+  // so this stays scoped to Muma's own analytics rather than fabricating those).
+  if (period !== "daily") {
+    const previousSince = new Date(since.getTime() - windowMs);
+    const previousTotals = await sumAnalytics(teamId, previousSince, since);
+    lines.push(
+      "",
+      `Growth vs. prior ${PERIOD_LABEL[period]} period: views ${formatGrowth(totals.views, previousTotals.views)}, ` +
+        `engagement (likes+comments+shares) ${formatGrowth(
+          totals.likes + totals.comments + totals.shares,
+          previousTotals.likes + previousTotals.comments + previousTotals.shares,
+        )}`,
+    );
+  }
+
   if (insights.length > 0) {
-    lines.push("", "Suggestions:");
+    lines.push("", "AI recommendations (from the Learning Agent):");
     for (const insight of insights) {
       lines.push(`- ${insight.insight}`);
     }
@@ -105,8 +147,9 @@ export class NotificationAgent extends BaseAgent<NotificationAgentInput, Notific
   protected readonly agentType = "NOTIFICATION" as const;
 
   protected async execute(input: NotificationAgentInput, _context: AgentRunContext): Promise<NotificationAgentOutput> {
-    const summary = await buildSummary(input.teamId);
-    const subject = `Muma daily report — ${new Date().toISOString().slice(0, 10)}`;
+    const period = input.period ?? "daily";
+    const summary = await buildSummary(input.teamId, period);
+    const subject = `Muma ${PERIOD_LABEL[period]} report — ${new Date().toISOString().slice(0, 10)}`;
     const channelsSent: string[] = [];
 
     const members = await prisma.teamMember.findMany({ where: { teamId: input.teamId }, include: { user: true } });

@@ -49,8 +49,21 @@ export async function registerRecurringJobs(): Promise<void> {
     { repeat: { pattern: "0 8 * * *", tz: "UTC" }, jobId: "daily-notification-orchestrator" },
   );
 
+  await orchestratorQueue.add(
+    "weekly-notification",
+    {},
+    { repeat: { pattern: "0 9 * * 1", tz: "UTC" }, jobId: "weekly-notification-orchestrator" },
+  );
+
+  await orchestratorQueue.add(
+    "monthly-notification",
+    {},
+    { repeat: { pattern: "0 9 1 * *", tz: "UTC" }, jobId: "monthly-notification-orchestrator" },
+  );
+
   logger.info(
     "registered recurring orchestrator jobs: research 06:00 UTC, content planning 06:30 UTC, " +
-      "analytics every 6h, learning 07:00 UTC, notification 08:00 UTC",
+      "analytics every 6h, learning 07:00 UTC, notification 08:00 UTC daily / Mondays 09:00 UTC weekly / " +
+      "1st-of-month 09:00 UTC monthly",
   );
 }

@@ -87,15 +87,27 @@ export async function processDailyLearningOrchestrator(_job: Job) {
   return { dispatched: opted.length };
 }
 
-/** Sends the daily report notification for every opted-in team. */
-export async function processDailyNotificationOrchestrator(_job: Job) {
+/** Sends the report notification (daily/weekly/monthly) for every opted-in team. */
+async function processNotificationOrchestrator(period: "daily" | "weekly" | "monthly") {
   const opted = await getAutomationOptedInTeams();
   const notificationQueue = getQueue(QUEUE_NAMES.notification);
 
   for (const { team } of opted) {
-    await notificationQueue.add("daily-notification", { teamId: team.id });
+    await notificationQueue.add(`${period}-notification`, { teamId: team.id, period });
   }
 
-  logger.info({ dispatched: opted.length }, "daily notification orchestrator dispatched jobs");
+  logger.info({ dispatched: opted.length, period }, "notification orchestrator dispatched jobs");
   return { dispatched: opted.length };
+}
+
+export async function processDailyNotificationOrchestrator(_job: Job) {
+  return processNotificationOrchestrator("daily");
+}
+
+export async function processWeeklyNotificationOrchestrator(_job: Job) {
+  return processNotificationOrchestrator("weekly");
+}
+
+export async function processMonthlyNotificationOrchestrator(_job: Job) {
+  return processNotificationOrchestrator("monthly");
 }

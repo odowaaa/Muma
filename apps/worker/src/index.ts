@@ -19,6 +19,8 @@ import {
   processDailyLearningOrchestrator,
   processDailyNotificationOrchestrator,
   processDailyResearchOrchestrator,
+  processMonthlyNotificationOrchestrator,
+  processWeeklyNotificationOrchestrator,
 } from "./jobs/orchestrator-job";
 
 const logger = createLogger("worker");
@@ -36,6 +38,10 @@ async function processOrchestratorJob(job: Job) {
       return processDailyLearningOrchestrator(job);
     case "daily-notification":
       return processDailyNotificationOrchestrator(job);
+    case "weekly-notification":
+      return processWeeklyNotificationOrchestrator(job);
+    case "monthly-notification":
+      return processMonthlyNotificationOrchestrator(job);
     default:
       throw new Error(`Unknown orchestrator job: ${job.name}`);
   }

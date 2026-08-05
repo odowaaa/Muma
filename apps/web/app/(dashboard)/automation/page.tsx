@@ -4,9 +4,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 
 const SCHEDULED_JOBS = [
-  { cadence: "Daily", jobs: ["Research trends", "Generate content", "Publish posts", "Reply to comments", "Backup database"] },
-  { cadence: "Weekly", jobs: ["Analytics report", "SEO report", "Competitor report"] },
-  { cadence: "Monthly", jobs: ["Performance summary", "Growth report", "AI recommendations"] },
+  {
+    cadence: "Daily",
+    jobs: [
+      "Research trends — 06:00 UTC",
+      "Plan content + draft scripts — 06:30 UTC",
+      "Poll analytics — every 6h",
+      "Learn from performance — 07:00 UTC",
+      "Send daily report — 08:00 UTC",
+    ],
+  },
+  { cadence: "Weekly", jobs: ["Send weekly performance report — Mondays 09:00 UTC"] },
+  { cadence: "Monthly", jobs: ["Send monthly performance + growth report — 1st of month, 09:00 UTC"] },
 ];
 
 export default async function AutomationPage() {
@@ -42,6 +51,11 @@ export default async function AutomationPage() {
           </Card>
         ))}
       </div>
+
+      <p className="text-xs text-muted-foreground">
+        Publishing isn&apos;t a fixed cron — each scheduled post is published automatically at its own chosen
+        time. Automated comment replies and database backups aren&apos;t built yet.
+      </p>
 
       <Card>
         <CardHeader>

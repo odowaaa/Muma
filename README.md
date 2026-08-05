@@ -58,10 +58,11 @@ locally, [docs/API.md](docs/API.md) for the HTTP API, and
   environment for a full OAuth redirect flow yet.
 - **Worker** (`apps/worker`): BullMQ queues with cron orchestrators for
   every agent (daily research, daily content planning + auto-drafted
-  scripts, analytics polling every 6h, daily learning, daily notification
-  report), all gated on a team's automation settings (Settings page).
-  Scheduling cascades into a delayed Publishing job timed to the chosen
-  slot.
+  scripts, analytics polling every 6h, daily learning, and daily/weekly/
+  monthly notification reports — the weekly/monthly ones include a
+  growth comparison against the prior period), all gated on a team's
+  automation settings (Settings page). Scheduling cascades into a
+  delayed Publishing job timed to the chosen slot.
 - **Security**: zod env validation that fails fast at boot, AES-256-GCM
   encryption for stored credentials, Redis-backed rate limiting on every
   LLM-calling route, and an audit log of sensitive account/workspace
@@ -70,10 +71,11 @@ locally, [docs/API.md](docs/API.md) for the HTTP API, and
 ## What's next
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — the main remaining gaps
-are: publishing clients for platforms beyond X/Discord/Telegram/LinkedIn (YouTube, TikTok, Instagram,
-etc.), a real OAuth connect flow (needs a public callback URL), video
-generation, and weekly/monthly report jobs (SEO/competitor/growth — these
-need dedicated agents that don't exist yet).
+are: publishing clients for platforms beyond X/Discord/Telegram/LinkedIn
+(YouTube, TikTok, Instagram, etc.), a real OAuth connect flow (needs a
+public callback URL), video generation, and SEO/competitor reporting
+(there's no dedicated agent or third-party data source for these —
+weekly/monthly performance and growth reports are already implemented).
 
 ## Tech stack
 

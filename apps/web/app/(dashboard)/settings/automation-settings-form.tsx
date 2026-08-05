@@ -66,8 +66,9 @@ export function AutomationSettingsForm({ initialSettings, canEdit }: Props) {
       <CardHeader>
         <CardTitle>Automation</CardTitle>
         <CardDescription>
-          Drives the worker&apos;s daily cron jobs (research at 06:00 UTC, content planning + auto-drafted scripts at
-          06:30 UTC). Leave platforms empty to keep this workspace out of automated runs.
+          Drives the worker&apos;s automated runs: daily research and content planning, analytics polling,
+          learning from performance, and daily/weekly/monthly reports (see the Automation page for the full
+          schedule). Leave platforms empty to keep this workspace out of automated runs.
         </CardDescription>
       </CardHeader>
       <CardContent>

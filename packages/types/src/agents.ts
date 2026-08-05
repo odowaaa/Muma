@@ -163,6 +163,8 @@ export interface LearningAgentOutput {
 /** Input to the Notification Agent. */
 export interface NotificationAgentInput {
   teamId: string;
+  /** Reporting window; defaults to "daily". */
+  period?: "daily" | "weekly" | "monthly";
 }
 
 export interface NotificationAgentOutput {
