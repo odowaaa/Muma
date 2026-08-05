@@ -83,7 +83,7 @@ Muma/
    trigger + dashboard view.
 6. Content Planning + Script Writer agents.
 7. Scheduling + BullMQ queues + cron definitions.
-8. Social platform integration clients (X/Twitter, Discord, Telegram; YouTube next).
+8. Social platform integration clients (X/Twitter, Discord, Telegram, LinkedIn; YouTube next).
 9. Image Agent (OpenAI Images + Stability/Flux) + Voice Agent (ElevenLabs).
 10. Analytics ingestion + dashboard charts + Learning Agent.
 11. Notification Agent (email/Telegram/Discord daily reports).
@@ -102,6 +102,6 @@ account, or calling Higgsfield/Runway/Veo/Kling/Pika video generation).
 For those, this codebase provides the real, working integration contract
 and at least one fully-implemented reference provider per category (LLM:
 Claude/OpenAI/Gemini; image: OpenAI Images; voice: ElevenLabs; platform
-publishing: X/Twitter, Discord, Telegram) so the remaining providers are a matter of adding
+publishing: X/Twitter, Discord, Telegram, LinkedIn) so the remaining providers are a matter of adding
 credentials and a thin client against the same interface, not redesigning
 anything.

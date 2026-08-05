@@ -59,17 +59,21 @@ flow, which isn't built yet (no public callback URL in this environment):
 `PINTEREST_APP_ID`/`PINTEREST_APP_SECRET`, `TELEGRAM_BOT_TOKEN`,
 `DISCORD_BOT_TOKEN`, `WHATSAPP_ACCESS_TOKEN`.
 
-Only the X (Twitter), Discord, and Telegram clients
-(`packages/integrations/src/platforms/{x,discord,telegram}.ts`) are
-implemented so far — all three use the per-account credentials pasted
-via Integrations (an access token for X, a bot token + channel/chat ID
-for Discord/Telegram), not the app-level
-`X_API_KEY`/`X_API_SECRET`/`DISCORD_BOT_TOKEN`/`TELEGRAM_BOT_TOKEN`
-variables above (those would only be needed for a future OAuth 1.0a
-media-upload flow or a bot-installation/connect flow). Telegram's Bot
-API doesn't expose view/reaction counts for channel posts, so its
-`fetchMetrics` honestly reports 0s rather than fabricating engagement
-data.
+Only the X (Twitter), Discord, Telegram, and LinkedIn clients
+(`packages/integrations/src/platforms/{x,discord,telegram,linkedin}.ts`)
+are implemented so far — all four use the per-account credentials
+pasted via Integrations (an access token for X, a bot token +
+channel/chat ID for Discord/Telegram, an access token + author URN for
+LinkedIn), not the app-level
+`X_API_KEY`/`X_API_SECRET`/`DISCORD_BOT_TOKEN`/`TELEGRAM_BOT_TOKEN`/`LINKEDIN_CLIENT_ID`/`LINKEDIN_CLIENT_SECRET`
+variables above (those would only be needed for a future OAuth
+connect/media-upload flow). Telegram's Bot API doesn't expose
+view/reaction counts for channel posts, so its `fetchMetrics` honestly
+reports 0s rather than fabricating engagement data. LinkedIn's real
+engagement counts require the Community Management API, a separate
+partner-approved product — `fetchMetrics` calls the real endpoint and
+surfaces LinkedIn's own permission error if the connected token isn't
+authorized for it.
 
 `TELEGRAM_BOT_TOKEN` above is also read directly by the Notification
 Agent's daily report (paired with `NOTIFICATION_TELEGRAM_CHAT_ID`) — a

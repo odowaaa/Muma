@@ -3,16 +3,19 @@ import { PlatformNotImplementedError, type SocialPlatformClient } from "./types"
 import { XPlatformClient } from "./x";
 import { DiscordPlatformClient } from "./discord";
 import { TelegramPlatformClient } from "./telegram";
+import { LinkedInPlatformClient } from "./linkedin";
 
 export * from "./types";
 export { XPlatformClient } from "./x";
 export { DiscordPlatformClient } from "./discord";
 export { TelegramPlatformClient } from "./telegram";
+export { LinkedInPlatformClient } from "./linkedin";
 
 const registry = new Map<Platform, SocialPlatformClient>([
   ["X", new XPlatformClient()],
   ["DISCORD", new DiscordPlatformClient()],
   ["TELEGRAM", new TelegramPlatformClient()],
+  ["LINKEDIN", new LinkedInPlatformClient()],
 ]);
 
 /**
